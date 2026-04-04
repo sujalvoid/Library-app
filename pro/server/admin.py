@@ -10,18 +10,20 @@ class AuthorAdmin(admin.ModelAdmin):
 admin.site.register(Author, AuthorAdmin)
 
 class GenreAdmin(admin.ModelAdmin):
+    prepopulated_fields = {"slug": ("genre_name",)}
     list_display = ("genre_name", "slug")
     search_fields = ("genre_name",)
 admin.site.register(Genre, GenreAdmin)
 
 class ReviewInLine(admin.TabularInline):
     model = Review
-    extra = 2
+    extra = 1
 
 class BooksAdmin(admin.ModelAdmin):
-    list_display = ("title", "format", "Availability_flag", "published_date")
+    list_filter = ("format", "availability_flag", "genres")
+    list_display = ("title", "format", "availability_flag", "published_date")
     search_fields = ("title", "isbn") 
-    filter_horizontal = ("format","language", "Availability_flag", "genre")
+    filter_horizontal = ("genres",)
     inlines = [ReviewInLine]
 
 

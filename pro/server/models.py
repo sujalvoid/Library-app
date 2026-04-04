@@ -1,6 +1,7 @@
 from django.db import models
 import datetime
 from django.utils import timezone
+from django.core.validators import MinLengthValidator, MaxLengthValidator, RegexValidator
 
 COUNTRY_CHOICES = [
     ("IN", "India"),
@@ -47,32 +48,42 @@ class Genre(models.Model):
     des = models.TextField()
 
     def __str__(self):
-        return self.genre_name
+        return f'{self.genre_name}'
     
 class Book(models.Model):
     format_choices = [("hardcover","Hardcover"), ("paperback","Paperback"), ("E-book","E-book")]
-    availability_choices = [("In Stock","In Stock"), ("Out Of Stock","Out Of Stock")]
+    #availability_choices = [("In Stock","In Stock"), ("Out Of Stock","Out Of Stock")]
+    language_choices= [("EN", "English"), ("ES", "Spanish"), ("FR", "French"), ("DE", "German"), ("IT", "Italian"), ("CN", "Chinese"), ("JP", "Japanese"), ("KR", "Korean"), ("RU", "Russian"), ("AR", "Arabic"), ("PT", "Portuguese"), ("HI", "Hindi"), ("BN", "Bengali"), ("PA", "Punjabi"), ("MR", "Marathi"), ("TE", "Telugu")]
 
-    title= models.CharField(max_length = 100)
-    isbn = models.PositiveIntegerField(max_length= 13, unique=True)
+    title= models.CharField(max_length = 256)
+    #isbn = models.PositiveIntegerField(min_length= 10,max_length= 13, unique=True)
+    isbn = models.CharField(max_length=13, unique=True, validators=[MinLengthValidator(10), MaxLengthValidator(13), RegexValidator(r'^\d+$', message='ISBN must be a number')])
     published_date = models.DateField()
-    page_count = models.IntegerField()
-    language = models.CharField()
+    page_count = models.PositiveIntegerField()
+    language = models.CharField(max_length = 2, choices= language_choices)
     format = models.CharField(max_length = 10, choices = format_choices)
-    Availability_flag = models.CharField(choices = availability_choices)
+
+    availability_flag = models.BooleanField(default= True)
+    def availability(self):
+        return "In Stock" if self.availability_flag else "Out Of Stock"
     time_stamp = models.DateTimeField(auto_now_add=True)
-    multiple_authors = models.ManyToManyField(Author)
-    genre = models.ManyToManyField(Genre)
+    authors = models.ManyToManyField(Author)
+    genres = models.ManyToManyField(Genre)
 
     def __str__(self):
         return f'{self.title}'
 
 class Review(models.Model):
-    rating_choices = {("1", "1Star"), ("2", "2Star"), ("3", "3Star"), ("4", "4Star"), ("5", "5Star")}
+    rating_choices = {("1", "1Star"),
+                      ("2", "2Star"),
+                      ("3", "3Star"),
+                      ("4", "4Star"),
+                      ("5", "5Star")}
 
     linked_book = models.ForeignKey(Book, on_delete=models.CASCADE)
     name = models.CharField(max_length= 100)
-    rating = models.CharField(max_length= 2, choices = rating_choices)
+    rating = models.CharField(max_length= 1, choices = rating_choices)
+    comment = models.TextField(default="")
     time_stamp = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
